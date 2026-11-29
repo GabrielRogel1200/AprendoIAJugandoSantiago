@@ -42,7 +42,28 @@ data class PhotoUploadResponse(
     val bytes: Long
 )
 
+/** Los puntajes del servidor son independientes del historial local Room. */
+data class ServerScoreRequest(val playerId: String, val pointCode: String, val points: Int)
+data class ServerScoreResult(val alreadyScanned: Boolean, val awardedPoints: Int)
+data class ServerScoreRecord(val id: Long, val playerId: String, val pointCode: String, val awardedPoints: Int)
+
+data class ServerNotificationRequest(val recipientId: String, val title: String, val message: String)
+data class ServerNotificationRecord(val id: Long, val recipientId: String, val title: String, val message: String)
+
 interface BackendApi {
+    @POST("api/v1/scores/scan")
+    suspend fun registerQrScore(@Body data: ServerScoreRequest): ServerScoreResult
+
+    @GET("api/v1/scores/{playerId}")
+    suspend fun getPlayerScores(@Path("playerId") playerId: String): List<ServerScoreRecord>
+
+    @GET("api/v1/notifications/{recipientId}")
+    suspend fun getNotifications(@Path("recipientId") recipientId: String): List<ServerNotificationRecord>
+
+    @POST("api/v1/notifications")
+    suspend fun createNotification(@Body data: ServerNotificationRequest): ServerNotificationRecord
+
+
     @Multipart
     @POST("api/v1/photos")
     suspend fun uploadPhoto(

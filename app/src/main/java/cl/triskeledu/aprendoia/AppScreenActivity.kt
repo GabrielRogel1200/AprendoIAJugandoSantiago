@@ -621,6 +621,31 @@ private fun remotePointForm(server: BackendRepository) {
             if(p.videoId!=null)button("▶ Ver video") {go("video",p.id)}
             if(p.isTouristic)button("📷 Tomar selfie") {go("selfie",p.id)}
             button("Volver al mapa") {go("map")}
+            val syncStatus = text("Consultando sincronización de QR en el servidor…", 14)
+            suspend fun syncThisQr() {
+                val server = BackendRepository(this@AppScreenActivity)
+                try {
+                    // Cada QR solo se suma una vez por jugador en el backend.
+                    val result = server.registerQrScore(userId, p.qrPayload, 10)
+                    syncStatus.text = if (result.alreadyScanned)
+                        "✅ QR ya registrado en el backend. No se otorgaron puntos adicionales."
+                    else "✅ QR sincronizado en el backend: +${result.awardedPoints} puntos."
+                    if (!result.alreadyScanned) {
+                        try { server.notifyQrDiscovered(userId, p.title) }
+                        catch (_: Exception) {
+                            syncStatus.append("\n⚠️ Puntaje registrado, pero la notificación remota no se pudo crear.")
+                        }
+                    }
+                } catch (e: Exception) {
+                    syncStatus.text = "⚠️ QR disponible localmente, pero NO sincronizado con el servidor. " +
+                        "Comprueba Gateway y pulsa Reintentar. ${e.localizedMessage ?: "Sin conexión"}"
+                }
+            }
+            button("🔄 Sincronizar este QR con el backend") {
+                lifecycleScope.launch { syncThisQr() }
+            }
+            // Intento automático. El usuario conserva un botón de reintento sin puntos duplicados.
+            syncThisQr()
         } }
     }
     private fun video() {
@@ -674,6 +699,46 @@ private fun remotePointForm(server: BackendRepository) {
             text("Videos revisados: ${found.count { it.watchedAt!=null }}")
             text("Selfies verificadas: ${selfies.size}")
             text("Progreso de lugares: ${if(points.isEmpty())0 else found.size*100/points.size}%")
+            text("🌐 Puntajes sincronizados en el servidor (independientes del total local)", 18, true)
+            val serverStatus = text("Consultando puntajes del backend…", 14)
+            suspend fun refreshServerScores() {
+                try {
+                    val remote = BackendRepository(this@AppScreenActivity).listPlayerScores(userId)
+                    val total = remote.sumOf { it.awardedPoints }
+                    serverStatus.text = "✅ Backend: $total puntos de QR en ${remote.size} registros. " +
+                        "Total local Room: $score puntos. Los valores pueden diferir hasta sincronizar."
+                } catch (e: Exception) {
+                    serverStatus.text = "⚠️ Puntajes del backend no disponibles. Se muestra el progreso local. " +
+                        (e.localizedMessage ?: "Sin conexión")
+                }
+            }
+            button("🔄 Sincronizar mis QR descubiertos con el backend") {
+                lifecycleScope.launch {
+                    val server = BackendRepository(this@AppScreenActivity)
+                    var newRecords = 0
+                    var alreadyPresent = 0
+                    var failed = 0
+                    found.forEach { discovery ->
+                        val localPoint = points.find { it.id == discovery.pointId }
+                        if (localPoint != null) {
+                            try {
+                                val result = server.registerQrScore(userId, localPoint.qrPayload, 10)
+                                if (result.alreadyScanned) alreadyPresent++ else {
+                                    newRecords++
+                                    try { server.notifyQrDiscovered(userId, localPoint.title) }
+                                    catch (_: Exception) { /* El puntaje sí quedó confirmado. */ }
+                                }
+                            } catch (_: Exception) { failed++ }
+                        }
+                    }
+                    toast("QR backend: $newRecords nuevos, $alreadyPresent existentes, $failed fallidos")
+                    refreshServerScores()
+                }
+            }
+            button("🔄 Actualizar puntajes desde el servidor") {
+                lifecycleScope.launch { refreshServerScores() }
+            }
+            refreshServerScores()
         }
     }
     private fun history() {
@@ -690,6 +755,23 @@ private fun remotePointForm(server: BackendRepository) {
             items.forEach { item ->button("${if(item.isRead)"✓" else "●"} ${item.title}: ${item.message}") {
                 lifecycleScope.launch {actions.readNotification(item);if(item.pointId!=null)go("point",item.pointId)else render()}
             } }
+            text("🌐 Notificaciones recibidas desde el backend", 18, true)
+            val serverStatus = text("Consultando microservicio de notificaciones…", 14)
+            suspend fun refreshNotifications() {
+                try {
+                    val remote = BackendRepository(this@AppScreenActivity).listNotifications(userId)
+                    serverStatus.text = if (remote.isEmpty()) "✅ Servidor conectado: sin notificaciones remotas." else
+                        "✅ ${remote.size} notificaciones registradas en el servidor:\n" +
+                            remote.joinToString("\n") { "• ${it.title}: ${it.message}" }
+                } catch (e: Exception) {
+                    serverStatus.text = "⚠️ Sin conexión con notificaciones del backend. " +
+                        "Las notificaciones locales siguen disponibles. ${e.localizedMessage ?: ""}"
+                }
+            }
+            button("🔄 Actualizar notificaciones del servidor") {
+                lifecycleScope.launch { refreshNotifications() }
+            }
+            refreshNotifications()
         }
     }
     private fun profile() {

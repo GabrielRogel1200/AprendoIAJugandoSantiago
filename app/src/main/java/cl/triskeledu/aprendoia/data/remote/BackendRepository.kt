@@ -56,6 +56,23 @@ class BackendRepository(private val context: Context) {
         return api().uploadPhoto(userId, pointId, part)
     }
 
+    /** Operaciones reales de Puntajes / Notificaciones a través del mismo Gateway. */
+    suspend fun registerQrScore(playerId: Long, pointCode: String, awardedPoints: Int): ServerScoreResult {
+        require(playerId > 0 && pointCode.isNotBlank() && awardedPoints in 0..100)
+        return api().registerQrScore(ServerScoreRequest(playerId.toString(), pointCode, awardedPoints))
+    }
+
+    suspend fun listPlayerScores(playerId: Long): List<ServerScoreRecord> =
+        api().getPlayerScores(playerId.toString())
+
+    suspend fun listNotifications(playerId: Long): List<ServerNotificationRecord> =
+        api().getNotifications(playerId.toString())
+
+    suspend fun notifyQrDiscovered(playerId: Long, pointTitle: String): ServerNotificationRecord =
+        api().createNotification(ServerNotificationRequest(
+            playerId.toString(), "QR registrado en el servidor", "Descubriste: $pointTitle"
+        ))
+
     suspend fun listPoints() = api().getPoints()
     suspend fun addPoint(data: ServerPointInput) = api().createPoint(data)
     suspend fun changePoint(id: Long, data: ServerPointInput) = api().updatePoint(id, data)
