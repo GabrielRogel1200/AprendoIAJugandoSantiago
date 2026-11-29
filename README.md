@@ -106,3 +106,13 @@ Se agregaron pruebas JVM en Android (`app/src/test`) y pruebas de integración y
 La guía `docs/GUIA_APK_FIRMADO_EP4.md` explica cómo generar una versión release firmada usando Android Studio y una llave privada creada por el estudiante. El archivo `.jks` y el APK de release **no están incluidos ni generados** en esta distribución.
 
 Para la entrega, utilizar `docs/PLAN_PRUEBAS_EP4.md` y `docs/REGISTRO_ENTREGA_EP4.md`, completando solamente evidencias verificadas. Tener en cuenta que el proyecto sigue con migración parcial a Jetpack Compose y que la conexión a backend por HTTP solo se permite en debug.
+
+
+## Etapa complementaria: tres microservicios Spring Boot independientes
+
+Se incluyen `microservices/usuarios-service` (8081), `microservices/contenido-service` (8082) y `microservices/fotografias-service` (8083). Ver `microservices/README.md` y `GUIA_EP4_TRES_MICROSERVICIOS.txt`. **No están integrados todavía en las pantallas Android**; los servicios se prueban por separado.
+
+
+## Arquitectura EP4: Eureka y Gateway (Etapa 01)
+
+Se incorporan Eureka (8761), API Gateway (8090), un servicio basico de puntajes (8084) y otro de notificaciones (8085). Consulte `GUIA_ETAPA_01_EUREKA_GATEWAY.md`. Kafka y la conexion del Android al gateway estan pendientes.

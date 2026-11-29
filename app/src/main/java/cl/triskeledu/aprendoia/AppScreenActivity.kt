@@ -82,9 +82,23 @@ class AppScreenActivity: AppCompatActivity() {
     private val camera=registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap:Bitmap? ->
         if(bitmap==null){ toast("Fotografía cancelada");return@registerForActivityResult }
         val image=MediaStore.Images.Media.insertImage(contentResolver,bitmap,"Triskeledu_${System.currentTimeMillis()}","Selfie turística (pendiente de validación)")
-        if(image==null) toast("No se pudo guardar la imagen") else {
-            toast("Foto guardada. La bonificación requiere validación de rostro y QR; no se asigna automáticamente.")
+        if(image==null) {
+            toast("No se pudo guardar la fotografía en el teléfono")
+        } else {
             showSelfie(image)
+            if (userId <= 0 || pointId <= 0) {
+                toast("Foto guardada localmente; falta un jugador o punto válido para subirla")
+            } else {
+                toast("Foto guardada en el teléfono. Subiendo al servidor…")
+                lifecycleScope.launch {
+                    try {
+                        val uploaded = BackendRepository(this@AppScreenActivity).uploadPhoto(userId, pointId, bitmap)
+                        toast("✅ Foto guardada en el backend. ID: ${uploaded.id}. Sin bonificación automática.")
+                    } catch (e: Exception) {
+                        toast("Foto local guardada; no se pudo subir al backend. Revisa Gateway y vuelve a intentarlo.")
+                    }
+                }
+            }
         }
     }
     private val locationPermission=registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
@@ -338,7 +352,7 @@ private fun remotePoints() {
             toast("Dirección guardada. Consulta los lugares para probar la conexión.")
         } catch (e: IllegalArgumentException) { url.error = e.message }
     }
-    text("Emulador: http://10.0.2.2:8080/  ·  Teléfono físico: http://IP-DE-TU-PC:8080/ (misma red Wi-Fi).", 13)
+    text("API Gateway: emulador http://10.0.2.2:8090/ · Motorola con adb reverse tcp:8090 tcp:8090 → http://127.0.0.1:8090/", 13)
     val status = text("Conectando con Spring Boot…", 16, true)
     button("🔄 Consultar lugares (GET)") { render() }
     val server = BackendRepository(this)
@@ -631,7 +645,7 @@ private fun remotePointForm(server: BackendRepository) {
     }
     private fun selfie() {
         setup("Selfie turística","Debe aparecer el participante y el QR del punto")
-        text("⚠️ La aplicación guarda la foto, pero NO valida automáticamente rostro y QR. Por seguridad no otorga los 100 puntos sin una validación real.")
+        text("La selfie se guarda en el teléfono y se intenta subir al backend por el Gateway. Debe mostrarse un mensaje de confirmación del servidor. La app NO valida automáticamente rostro ni QR y no otorga 100 puntos sin validación.")
         button("📷 Abrir cámara") {camera.launch(null)}
         button("Volver al punto") {go("point",pointId)}
     }

@@ -1,13 +1,18 @@
 package cl.triskeledu.aprendoia.data.remote
 
 import android.content.Context
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
-/** El servidor es configurable: 10.0.2.2 en emulador; IP LAN en teléfono físico. */
+/** El servidor es configurable: 10.0.2.2:8090 en emulador; 127.0.0.1:8090 en teléfono físico usando adb reverse. */
 class BackendRepository(private val context: Context) {
     companion object {
-        const val DEFAULT_URL = "http://10.0.2.2:8080/"
+        const val DEFAULT_URL = "http://10.0.2.2:8090/"
         private const val PREFS = "ep4_backend_settings"
         private const val KEY_URL = "base_url"
 
@@ -35,6 +40,20 @@ class BackendRepository(private val context: Context) {
         val base = normalize(savedUrl(context))
         return Retrofit.Builder().baseUrl(base).addConverterFactory(GsonConverterFactory.create())
             .build().create(BackendApi::class.java)
+    }
+
+    /** Envía selfie JPEG al microservicio de fotos a través de API Gateway.
+     * El servidor valida formato y tamaño (máximo 5 MB). No valida la identidad.
+     */
+    suspend fun uploadPhoto(userId: Long, pointId: Long, bitmap: Bitmap): PhotoUploadResponse {
+        require(userId > 0 && pointId > 0) { "Identificador de jugador o punto inválido" }
+        val output = ByteArrayOutputStream()
+        check(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, output)) { "No se pudo comprimir la fotografía" }
+        val bytes = output.toByteArray()
+        require(bytes.isNotEmpty() && bytes.size <= 5 * 1024 * 1024) { "La fotografía supera los 5 MB" }
+        val body = bytes.toRequestBody("image/jpeg".toMediaType())
+        val part = MultipartBody.Part.createFormData("file", "selfie_${System.currentTimeMillis()}.jpg", body)
+        return api().uploadPhoto(userId, pointId, part)
     }
 
     suspend fun listPoints() = api().getPoints()

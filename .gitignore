@@ -5,3 +5,12 @@ local.properties
 *.iml
 *.jks
 *.keystore
+
+# Servicios Spring Boot / datos sensibles
+**/target/
+**/data/
+**/uploads/
+*.log
+.env
+*.p12
+*.pem
