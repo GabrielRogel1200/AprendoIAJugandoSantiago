@@ -631,10 +631,7 @@ private fun remotePointForm(server: BackendRepository) {
                         "✅ QR ya registrado en el backend. No se otorgaron puntos adicionales."
                     else "✅ QR sincronizado en el backend: +${result.awardedPoints} puntos."
                     if (!result.alreadyScanned) {
-                        try { server.notifyQrDiscovered(userId, p.title) }
-                        catch (_: Exception) {
-                            syncStatus.append("\n⚠️ Puntaje registrado, pero la notificación remota no se pudo crear.")
-                        }
+                        syncStatus.append("\n🔔 Notificación enviada de manera asíncrona por Kafka; consulta Notificaciones para comprobarla.")
                     }
                 } catch (e: Exception) {
                     syncStatus.text = "⚠️ QR disponible localmente, pero NO sincronizado con el servidor. " +
@@ -723,15 +720,11 @@ private fun remotePointForm(server: BackendRepository) {
                         if (localPoint != null) {
                             try {
                                 val result = server.registerQrScore(userId, localPoint.qrPayload, 10)
-                                if (result.alreadyScanned) alreadyPresent++ else {
-                                    newRecords++
-                                    try { server.notifyQrDiscovered(userId, localPoint.title) }
-                                    catch (_: Exception) { /* El puntaje sí quedó confirmado. */ }
-                                }
+                                if (result.alreadyScanned) alreadyPresent++ else newRecords++
                             } catch (_: Exception) { failed++ }
                         }
                     }
-                    toast("QR backend: $newRecords nuevos, $alreadyPresent existentes, $failed fallidos")
+                    toast("QR backend: $newRecords nuevos, $alreadyPresent existentes, $failed fallidos. Notificaciones por Kafka.")
                     refreshServerScores()
                 }
             }

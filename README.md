@@ -116,3 +116,6 @@ Se incluyen `microservices/usuarios-service` (8081), `microservices/contenido-se
 ## Arquitectura EP4: Eureka y Gateway (Etapa 01)
 
 Se incorporan Eureka (8761), API Gateway (8090), un servicio basico de puntajes (8084) y otro de notificaciones (8085). Consulte `GUIA_ETAPA_01_EUREKA_GATEWAY.md`. Kafka y la conexion del Android al gateway estan pendientes.
+
+## Etapa 04 Kafka
+Consultar [GUIA_ETAPA_04_KAFKA.md](GUIA_ETAPA_04_KAFKA.md).

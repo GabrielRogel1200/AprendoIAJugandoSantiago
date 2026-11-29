@@ -6,7 +6,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/scores")
 public class ScoreController {
   private final ScoreRepository repository;
-  public ScoreController(ScoreRepository repository) {this.repository=repository;}
+  private final ScoreOutboxRepository outbox;
+  public ScoreController(ScoreRepository repository, ScoreOutboxRepository outbox) {this.repository=repository;this.outbox=outbox;}
   public record ScoreRequest(String playerId,String pointCode,int points) {}
   public record ScoreResult(boolean alreadyScanned,int awardedPoints) {}
   @GetMapping("/{playerId}")
@@ -17,6 +18,7 @@ public class ScoreController {
      if(req.playerId()==null || req.playerId().isBlank() || req.pointCode()==null || req.pointCode().isBlank() || req.points()<0 || req.points()>100) return ResponseEntity.badRequest().body("Datos invalidos");
      if(repository.existsByPlayerIdAndPointCode(req.playerId(),req.pointCode())) return ResponseEntity.ok(new ScoreResult(true,0));
      repository.save(new ScoreRecord(req.playerId(),req.pointCode(),req.points()));
+     outbox.save(new ScoreOutboxEvent(req.playerId(),req.pointCode(),req.points()));
      return ResponseEntity.ok(new ScoreResult(false,req.points()));
   }
 }
