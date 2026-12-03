@@ -267,6 +267,11 @@ class AppScreenActivity: AppCompatActivity() {
         val pass=field("Contraseña",password=true)
         lifecycleScope.launch { name.text=actions.user(userId)?.let { "${it.avatar} ${it.alias}" }?:"Usuario no encontrado" }
         button("Ingresar") {
+            if (pass.text.toString().isBlank()) {
+                pass.error = "Ingresa tu contraseña"
+                toast("Debes ingresar tu contraseña")
+                return@button
+            }
             lifecycleScope.launch {
                 val u=actions.user(userId)
                 if(u!=null && PasswordHasher.verify(pass.text.toString(),u.passwordSalt,u.passwordHash)) {
@@ -386,7 +391,7 @@ private fun remotePoints() {
                 }
             }
         } catch (e: Exception) {
-            status.text = "❌ No se pudo conectar al servidor. Verifica que Spring Boot esté encendido, la IP y la conexión Wi-Fi.\nDetalle: ${e.localizedMessage ?: "Error de red"}"
+            status.text = "❌ No se pudo conectar al servidor. Comprueba que API Gateway esté encendido y que la conexión USB adb reverse esté activa.\nDetalle: ${e.localizedMessage ?: "Error de red"}"
         }
         if (canEdit) {
             text("Crear un lugar en el servidor (POST)", 19, true)
