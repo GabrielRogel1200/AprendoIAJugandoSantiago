@@ -119,3 +119,210 @@ Se incorporan Eureka (8761), API Gateway (8090), un servicio basico de puntajes 
 
 ## Etapa 04 Kafka
 Consultar [GUIA_ETAPA_04_KAFKA.md](GUIA_ETAPA_04_KAFKA.md).
+
+# APK firmada e integración API REST con Retrofit
+
+## 1. Ubicación de la APK firmada
+
+El proyecto **Aprendo IA Jugando en Santiago** cuenta con una APK de tipo Release firmada digitalmente para su instalación en dispositivos Android.
+
+### Ruta de acceso
+
+Desde la carpeta principal del proyecto:
+
+1. Abrir `AprendoIAJugandoSantiago-Git`.
+2. Ingresar a la carpeta `app`.
+3. Abrir la carpeta `release`.
+4. Localizar el archivo `app-release.apk`.
+
+**Ruta relativa:**
+
+```text
+AprendoIAJugandoSantiago-Git/
+└── app/
+    └── release/
+        └── app-release.apk
+```
+
+**Ruta completa en el equipo de desarrollo:**
+
+```text
+C:\Users\groge\Downloads\AprendoIAJugandoSantiago-Git\app\release\app-release.apk
+```
+
+### Verificación de la firma digital
+
+La firma de la APK fue comprobada utilizando la herramienta `apksigner` del Android SDK.
+
+Resultado obtenido:
+
+```text
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+```
+
+El resultado confirma que la APK está correctamente firmada utilizando **APK Signature Scheme v2**, válido para Android 12.
+
+**Nota:** El archivo APK debe incluirse por separado en la entrega si no está almacenado en el repositorio GitHub.
+
+---
+
+## 2. Ubicación de Retrofit
+
+La aplicación utiliza **Retrofit 2.11.0** para realizar solicitudes HTTP a los servicios REST desarrollados con Spring Boot.
+
+### Ruta de acceso
+
+Desde la carpeta principal del proyecto:
+
+1. Abrir `AprendoIAJugandoSantiago-Git`.
+2. Ingresar a `app`.
+3. Abrir `src`.
+4. Ingresar a `main`.
+5. Abrir `java`.
+6. Ingresar al paquete `cl`.
+7. Abrir `triskeledu`.
+8. Ingresar a `aprendoia`.
+9. Abrir `data`.
+10. Ingresar a `remote`.
+11. Localizar los archivos `BackendApi.kt` y `BackendRepository.kt`.
+
+**Estructura:**
+
+```text
+AprendoIAJugandoSantiago-Git/
+└── app/
+    └── src/
+        └── main/
+            └── java/
+                └── cl/
+                    └── triskeledu/
+                        └── aprendoia/
+                            └── data/
+                                └── remote/
+                                    ├── BackendApi.kt
+                                    └── BackendRepository.kt
+```
+
+### Descripción de los archivos
+
+**BackendApi.kt**
+
+Define las operaciones HTTP que la aplicación puede realizar mediante Retrofit, incluyendo solicitudes `GET`, `POST`, `PUT` y `DELETE` hacia los servicios REST.
+
+**BackendRepository.kt**
+
+Gestiona la configuración de Retrofit y la comunicación entre la aplicación Android y el backend, incluyendo la URL base del servidor y el procesamiento de las respuestas.
+
+---
+
+## 3. Dependencias de Retrofit
+
+Las dependencias se encuentran configuradas en:
+
+```text
+app/build.gradle.kts
+```
+
+Dentro del bloque `dependencies` están declaradas:
+
+```kotlin
+implementation("com.squareup.retrofit2:retrofit:2.11.0")
+implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+```
+
+- **Retrofit:** permite realizar solicitudes HTTP desde Android.
+- **Converter Gson:** permite transformar respuestas JSON en objetos Kotlin.
+
+---
+
+## 4. Comunicación con Spring Boot
+
+La aplicación se comunica con el backend mediante la siguiente arquitectura:
+
+```text
+Aplicación Android (Kotlin)
+          |
+          v
+       Retrofit
+          |
+          v
+API Gateway (Spring Boot)
+       Puerto 8090
+          |
+          v
+ Microservicios REST
+```
+
+El código del API Gateway se encuentra en:
+
+```text
+microservices/api-gateway/
+```
+
+### URL para emulador Android
+
+```text
+http://10.0.2.2:8090/
+```
+
+### URL para Motorola físico conectado mediante USB
+
+Con ADB Reverse activado:
+
+```text
+http://127.0.0.1:8090/
+```
+
+Para habilitar la redirección USB:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8090 tcp:8090
+```
+
+**Importante:** el API Gateway y los microservicios necesarios deben estar ejecutándose para que las solicitudes REST funcionen correctamente.
+
+---
+
+## 5. Comprobación de los archivos
+
+Desde PowerShell, ubicarse en la carpeta principal del proyecto:
+
+```powershell
+cd C:\Users\groge\Downloads\AprendoIAJugandoSantiago-Git
+```
+
+Verificar que exista la APK:
+
+```powershell
+Test-Path ".\app\release\app-release.apk"
+```
+
+Verificar los archivos Retrofit:
+
+```powershell
+Test-Path ".\app\src\main\java\cl\triskeledu\aprendoia\data\remote\BackendApi.kt"
+
+Test-Path ".\app\src\main\java\cl\triskeledu\aprendoia\data\remote\BackendRepository.kt"
+```
+
+Un resultado `True` confirma que el archivo correspondiente existe en esa ubicación.
+
+Para compilar la versión Debug de Android:
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+El mensaje `BUILD SUCCESSFUL` confirma que la compilación terminó correctamente.
+
+---
+
+**Proyecto:** Aprendo IA Jugando en Santiago  
+**Asignatura:** Desarrollo de Aplicaciones Móviles — DSY1105  
+**Tecnologías:** Kotlin, Android Studio, Retrofit, Gson y Spring Boot.
